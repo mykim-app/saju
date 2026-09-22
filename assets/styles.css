@@ -179,7 +179,7 @@ details summary { cursor: pointer; color: var(--water); margin-bottom: 8px; }
 .foot b { color: var(--ink); font-family: var(--serif); }
 .admin-dot {
   position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-  width: 7px; height: 7px; border-radius: 50%;
+  width: 1px; height: 1px; border-radius: 50%;
   background: var(--soft); opacity: .3; transition: opacity .2s;
 }
 .admin-dot:hover, .admin-dot:focus-visible { opacity: 1; }
