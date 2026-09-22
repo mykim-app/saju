@@ -178,8 +178,10 @@ details summary { cursor: pointer; color: var(--water); margin-bottom: 8px; }
 .foot { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); padding-right: 32px; }
 .foot b { color: var(--ink); font-family: var(--serif); }
 .admin-dot {
-  position: fixed; right: 14px; bottom: 14px; width: 10px; height: 10px; border-radius: 50%;
+  position: fixed; right: 14px; bottom: max(10px, env(safe-area-inset-bottom, 10px));
+  width: 7px; height: 7px; border-radius: 50%;
   background: var(--soft); opacity: .3; transition: opacity .2s;
+  -webkit-transform: translateZ(0); transform: translateZ(0); /* 모바일 브라우저에서 고정 위치가 스크롤을 따라가는 것을 막는 보정 */
 }
 .admin-dot:hover, .admin-dot:focus-visible { opacity: 1; }
 
