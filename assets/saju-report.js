@@ -1,6 +1,7 @@
 import * as C from "./saju-core.js";
 import * as T from "./saju-data.js";
 import { analyzeName, elementOfStrokes } from "./naming.js";
+import { topicsSection } from "./topics.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = (n) => String(n).padStart(2, "0");
@@ -541,6 +542,7 @@ export function renderReport(chart, opts = {}) {
     ${section("앞으로 10년의 흐름(세운)", seun)}
     ${section(`${sajuYear}년 월별 흐름(월운)`, wolun)}
     ${section("오늘의 운세", iljin)}
+    ${topicsSection(chart, { luckScore, luckText, gzCell, gzText, josa }, { sy, today })}
     ${outro}
   </article>`;
 }

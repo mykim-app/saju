@@ -111,7 +111,10 @@ export async function saveReportPdf(root, filename, onProgress = () => {}) {
   const prevScroll = window.scrollY;
   window.scrollTo(0, 0);
 
-  const blocks = Array.from(root.querySelectorAll("[data-pdf-block]")).filter((el) => el.offsetHeight > 0);
+  const blocks = Array.from(root.querySelectorAll("[data-pdf-block]")).filter((el) => el.offsetHeight > 0)
+    // 펼치지 않은 '더 보고 싶은 운' 항목은 PDF에 넣지 않는다(머리말도 펼친 항목이 있을 때만)
+    .filter((el) => !el.matches("details.topic:not([open])"))
+    .filter((el) => !el.matches(".topics-head") || root.querySelector("details.topic[open]"));
   blocks.forEach((el, i) => { el.dataset.pdfBlock = String(i); });
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
