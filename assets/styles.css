@@ -308,6 +308,10 @@ details summary { cursor: pointer; color: var(--water); margin-bottom: 8px; }
 }
 .sitetabs .tab.active { background: var(--ink); color: var(--paper-2); border-color: var(--ink); }
 .sitetabs .tab:not(.active):hover { border-color: var(--water); color: var(--water); }
+@media (max-width: 560px) {
+  .sitetabs { gap: 5px; }
+  .sitetabs .tab { padding: 12px 2px; font-size: 13px; white-space: nowrap; }
+}
 /* PDF로 뜰 때(pdf.js가 복제 화면에만 붙임) */
 .pdf-mode body { background: #fff; }
 .pdf-mode .no-print, .pdf-mode .admin-dot, .pdf-mode .hero, .pdf-mode .foot, .pdf-mode form.entry, .pdf-mode .admin-head { display: none !important; }

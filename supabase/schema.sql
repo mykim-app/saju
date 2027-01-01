@@ -249,6 +249,51 @@ $$;
 revoke all on function public.jami_today_count() from public;
 grant execute on function public.jami_today_count() to anon, authenticated;
 
+-- 11) 토정비결 기록 표: 누구나 등록만 가능, 조회·삭제는 관리자만
+create table if not exists public.tojeong_results (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null check (char_length(name) between 1 and 20),
+  calendar text not null check (calendar in ('solar', 'lunar')),
+  is_leap boolean not null default false,
+  birth_date text not null check (birth_date ~ '^\d{4}-\d{2}-\d{2}$'),
+  target_year integer not null check (target_year between 1900 and 2100),
+  gwae text not null check (gwae ~ '^[1-8][1-6][1-3]$')
+);
+create index if not exists tojeong_results_created_at_idx on public.tojeong_results (created_at desc);
+
+alter table public.tojeong_results enable row level security;
+revoke all on public.tojeong_results from anon, authenticated;
+grant insert on public.tojeong_results to anon, authenticated;
+grant select, delete on public.tojeong_results to authenticated;
+
+drop policy if exists "누구나 등록" on public.tojeong_results;
+create policy "누구나 등록"
+  on public.tojeong_results for insert
+  to anon, authenticated
+  with check (true);
+
+drop policy if exists "관리자 조회" on public.tojeong_results;
+create policy "관리자 조회"
+  on public.tojeong_results for select
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "관리자 삭제" on public.tojeong_results;
+create policy "관리자 삭제"
+  on public.tojeong_results for delete
+  to authenticated
+  using (public.is_admin());
+
+-- 12) 오늘(한국 시간) 토정비결 등록 인원
+create or replace function public.tojeong_today_count() returns integer
+language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.tojeong_results
+  where created_at >= (date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul');
+$$;
+revoke all on function public.tojeong_today_count() from public;
+grant execute on function public.tojeong_today_count() to anon, authenticated;
+
 -- ─────────────────────────────────────────────────────────────
 -- 관리자 주소는 MBTI 사이트 때 이미 등록했다면 다시 넣을 필요가 없습니다.
 -- 확인:  select email from public.admins;

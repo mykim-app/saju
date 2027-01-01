@@ -7,6 +7,8 @@ import { REL_TYPE_LABEL } from "./compat-data.js";
 import { renderReading, handDiagramSection } from "./sonkeum-report.js";
 import { buildChart as buildJamiChart } from "./jami-core.js";
 import { renderJamiReport } from "./jami-report.js";
+import { buildTojeong } from "./tojeong-core.js";
+import { renderTojeongReport } from "./tojeong-report.js";
 import { bindPdfButton } from "./pdf.js";
 
 const app = document.getElementById("app");
@@ -51,7 +53,7 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload();
 function renderRequest(msg, isError) {
   stopOtpTimer();
   app.innerHTML = `
-    <div class="admin-head"><h1>관리자 확인</h1><a href="./">사주풀이로 돌아가기</a></div>
+    <div class="admin-head"><h1>관리자 확인</h1><a href="./">첫 화면으로 돌아가기</a></div>
     <p style="margin-top:20px">관리자 주소를 넣으면 메일로 인증번호를 보냅니다. 번호는 발송 후 ${OTP_WINDOW_SECONDS}초 안에 입력해야 합니다.</p>
     ${configured ? "" : `<div class="err">Supabase 접속 정보가 설정되지 않았습니다. <code>assets/config.js</code>를 먼저 채워 주세요.</div>`}
     <form id="req" class="entry" novalidate>
@@ -120,7 +122,7 @@ function headHtml(title) {
   return `<div class="admin-head">
     <h1>${title}</h1>
     <div class="row" style="flex:0 0 auto">
-      <a class="btn-ghost" href="./" style="text-decoration:none">사주팔자</a>
+      <a class="btn-ghost" href="./" style="text-decoration:none">첫 화면</a>
       <button class="btn-ghost" id="out">로그아웃</button>
     </div>
   </div>
@@ -129,6 +131,7 @@ function headHtml(title) {
     <button type="button" class="tab ${kind === "gunghap" ? "active" : ""}" data-kind="gunghap">궁합 기록</button>
     <button type="button" class="tab ${kind === "sonkeum" ? "active" : ""}" data-kind="sonkeum">손금 기록</button>
     <button type="button" class="tab ${kind === "jami" ? "active" : ""}" data-kind="jami">자미두수 기록</button>
+    <button type="button" class="tab ${kind === "tojeong" ? "active" : ""}" data-kind="tojeong">토정비결 기록</button>
   </nav>`;
 }
 
@@ -143,17 +146,17 @@ function bindTabs() {
 
 async function renderList(msg) {
   if (!loggedIn) return renderRequest();
-  const title = { saju: "사주 기록", gunghap: "궁합 기록", sonkeum: "손금 기록", jami: "자미두수 기록" }[kind];
+  const title = { saju: "사주 기록", gunghap: "궁합 기록", sonkeum: "손금 기록", jami: "자미두수 기록", tojeong: "토정비결 기록" }[kind];
   app.innerHTML = `${headHtml(title)}<p>불러오는 중입니다.</p>`;
   bindTabs();
 
-  const table = { saju: "saju_results", gunghap: "gunghap_results", sonkeum: "sonkeum_results", jami: "jami_results" }[kind];
-  const countFn = { saju: "saju_today_count", gunghap: "gunghap_today_count", sonkeum: "sonkeum_today_count", jami: "jami_today_count" }[kind];
+  const table = { saju: "saju_results", gunghap: "gunghap_results", sonkeum: "sonkeum_results", jami: "jami_results", tojeong: "tojeong_results" }[kind];
+  const countFn = { saju: "saju_today_count", gunghap: "gunghap_today_count", sonkeum: "sonkeum_today_count", jami: "jami_today_count", tojeong: "tojeong_today_count" }[kind];
   const from = (page - 1) * PER_PAGE;
   let q = sb.from(table).select("*", { count: "exact" }).order("created_at", { ascending: false }).range(from, from + PER_PAGE - 1);
   if (query) {
     const qq = query.replace(/[%_]/g, "");
-    if (kind === "saju" || kind === "sonkeum" || kind === "jami") q = q.ilike("name", `%${qq}%`);
+    if (kind === "saju" || kind === "sonkeum" || kind === "jami" || kind === "tojeong") q = q.ilike("name", `%${qq}%`);
     else q = q.or(`a_name.ilike.%${qq}%,b_name.ilike.%${qq}%`);
   }
   const [{ data: rows, count, error }, { data: today }] = await Promise.all([q, sb.rpc(countFn)]);
@@ -201,6 +204,16 @@ async function renderList(msg) {
         <span class="nm">${esc(r.name)} <span class="hint">(${r.gender === "M" ? "남" : "여"} · ${esc(r.five_elements_class || "")})</span></span>
         <span class="pz">명궁 ${esc(r.soul_palace || "")}</span>
         <span class="meta">${r.calendar === "lunar" ? `음력${r.is_leap ? "(윤)" : ""}` : "양력"} ${esc(r.birth_date)} ${esc(r.birth_time)}</span>
+        <span class="meta">등록 ${fmt(r.created_at)}</span>
+      </button>
+      <button class="btn-ghost btn-danger del" data-del="${r.id}" data-name="${esc(r.name)}" type="button">지우기</button>
+    </li>`,
+    tojeong: (r) => `
+    <li class="card">
+      <button class="open" data-id="${r.id}" type="button">
+        <span class="nm">${esc(r.name)}</span>
+        <span class="pz">${esc(r.target_year)}년 ${esc(r.gwae)}괘</span>
+        <span class="meta">${r.calendar === "lunar" ? `음력${r.is_leap ? "(윤)" : ""}` : "양력"} ${esc(r.birth_date)}</span>
         <span class="meta">등록 ${fmt(r.created_at)}</span>
       </button>
       <button class="btn-ghost btn-danger del" data-del="${r.id}" data-name="${esc(r.name)}" type="button">지우기</button>
@@ -272,6 +285,10 @@ function openRecord(r) {
         ${renderReading(r.reading_text)}
       </article>`;
       filename = `손금풀이_${clean(r.name)}.pdf`;
+    } else if (kind === "tojeong") {
+      const [y, m, d] = r.birth_date.split("-").map(Number);
+      html = renderTojeongReport(buildTojeong({ name: r.name, calendar: r.calendar, leap: r.is_leap, y, m, d, year: r.target_year }));
+      filename = `토정비결_${r.target_year}_${clean(r.name)}.pdf`;
     } else {
       const [jy, jm, jd] = r.birth_date.split("-").map(Number);
       const [jhh] = r.birth_time.split(":").map(Number);
