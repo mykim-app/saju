@@ -179,11 +179,11 @@ details summary { cursor: pointer; color: var(--water); margin-bottom: 8px; }
 .foot b { color: var(--ink); font-family: var(--serif); }
 .admin-dot {
   position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
-  width: 5px; height: 5px; border-radius: 50%;
+  width: 3px; height: 3px; border-radius: 50%;
   background: var(--soft); opacity: .6; transition: opacity .2s;
 }
 /* 점은 작게 보이되 손가락으로 누를 수 있게 누르는 범위만 넓힌다 */
-.admin-dot::after { content: ""; position: absolute; inset: -14px; }
+.admin-dot::after { content: ""; position: absolute; inset: -15px; }
 .admin-dot:hover, .admin-dot:focus-visible { opacity: 1; }
 
 /* 관리자 */
