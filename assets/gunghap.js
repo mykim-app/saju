@@ -146,6 +146,13 @@ function toChartInput(v) {
     hour: hh, minute: mm, timeUnknown: v.timeUnknown, region: v.region, yajasi: v.yajasi };
 }
 
+function chartOf(v) {
+  const chart = C.buildChart(toChartInput(v));
+  const s = chart.solar, t = C.todayKST();
+  if (s.y * 10000 + s.m * 100 + s.d > t.y * 10000 + t.m * 100 + t.d) throw new Error("아직 오지 않은 날짜입니다. 날짜를 확인해 주세요.");
+  return chart;
+}
+
 function pdfName(chartA, chartB) {
   const clean = (s) => String(s || "궁합").replace(/[\\/:*?"<>|]/g, "");
   return `궁합풀이_${clean(chartA.input.name)}_${clean(chartB.input.name)}.pdf`;
@@ -200,8 +207,8 @@ function onSubmit(e) {
   if (msg) { renderForm(msg); return; }
   last = { relType, a: va, b: vb };
   try {
-    const chartA = C.buildChart(toChartInput(va));
-    const chartB = C.buildChart(toChartInput(vb));
+    const chartA = chartOf(va);
+    const chartB = chartOf(vb);
     showResult(chartA, chartB, relType);
     save(va, vb, chartA, chartB, relType);
   } catch (err) {

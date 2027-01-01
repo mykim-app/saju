@@ -85,12 +85,12 @@ function onSubmit(e) {
   const y = Number(el.y.value), m = Number(el.m.value), d = Number(el.d.value);
   const time = document.getElementById("time").value;
 
+  last = { name, gender, calendar, leap, y, m, d, time };
   if (!name) { renderForm("이름을 넣어 주세요."); return; }
   if (!gender) { renderForm("성별을 골라 주세요."); return; }
   if (!time) { renderForm("태어난 시각을 넣어 주세요."); return; }
   const [hour, minute] = time.split(":").map(Number);
 
-  last = { name, gender, calendar, leap, y, m, d, time };
   try {
     const astrolabe = buildChart({ gender, calendar, leap, y, m, d, hour });
     showResult(name, astrolabe, { gender, calendar, leap, y, m, d, hour, minute });

@@ -135,11 +135,11 @@ async function onSubmit(e) {
   const name = el.pname.value.trim();
   const handedness = el.handedness.value;
   const birth = document.getElementById("birth").value;
+  last = { name, handedness, birth };
   if (!name) { renderForm("이름을 넣어 주세요."); return; }
   if (!photos.dominant) { renderForm("주로 쓰는 손바닥 사진을 올려 주세요."); return; }
   if (!FUNC_URL) { renderForm("손금 풀이 기능이 아직 설정되지 않았습니다. 관리자에게 알려 주세요."); return; }
 
-  last = { name, handedness, birth };
   const sajuNote = birth ? quickSajuNote(birth) : null;
   showLoading();
   try {

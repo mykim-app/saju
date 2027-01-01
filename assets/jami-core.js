@@ -5,6 +5,7 @@
 
    출처: iztro — https://github.com/SylarLong/iztro (MIT License)
    assets/vendor/iztro.min.js 로 내려받아 그대로 씀. */
+import * as C from "./saju-core.js";
 import { BRIGHTNESS_MEANING } from "./jami-data.js";
 
 function lib() {
@@ -23,13 +24,21 @@ export function timeIndexOf(hour) {
 // 시간을 모르면 애초에 계산할 수 없다 — 호출하는 쪽에서 시간을 반드시 받아야 한다.
 export function buildChart({ gender, calendar, leap, y, m, d, hour }) {
   const iztro = lib();
-  const dateStr = `${y}-${m}-${d}`;
+  // 음력 입력은 한국 음력표로 양력을 찾은 뒤 계산한다. iztro의 byLunar는 중국 음력을 써서
+  // 두 나라 음력이 하루 어긋나는 시기(예: 1997년 정월)에는 태어난 날이 하루 밀린다.
+  let sol = { y, m, d };
+  if (calendar === "lunar") {
+    sol = C.lunarToSolar(y, m, d, !!leap);
+    if (!sol) throw new Error(leap ? "그해 그달에는 윤달이 없습니다. 날짜를 확인해 주세요." : "없는 음력 날짜입니다. 날짜를 확인해 주세요.");
+  } else if (!C.validDate(y, m, d)) {
+    throw new Error("없는 날짜입니다. 날짜를 확인해 주세요.");
+  }
+  const t = C.todayKST();
+  if (sol.y * 10000 + sol.m * 100 + sol.d > t.y * 10000 + t.m * 100 + t.d) throw new Error("아직 오지 않은 날짜입니다. 날짜를 확인해 주세요.");
+  const dateStr = `${sol.y}-${sol.m}-${sol.d}`;
   const genderStr = gender === "M" ? "男" : "女";
   const ti = timeIndexOf(hour);
-  const astrolabe = calendar === "lunar"
-    ? iztro.astro.byLunar(dateStr, ti, genderStr, !!leap, true, "ko-KR")
-    : iztro.astro.bySolar(dateStr, ti, genderStr, true, "ko-KR");
-  return astrolabe;
+  return iztro.astro.bySolar(dateStr, ti, genderStr, true, "ko-KR");
 }
 
 export function soulPalace(astrolabe) {
