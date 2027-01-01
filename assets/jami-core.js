@@ -6,6 +6,7 @@
    출처: iztro — https://github.com/SylarLong/iztro (MIT License)
    assets/vendor/iztro.min.js 로 내려받아 그대로 씀. */
 import * as C from "./saju-core.js";
+import { monthGZ } from "./tojeong-core.js";
 import { BRIGHTNESS_MEANING } from "./jami-data.js";
 
 function lib() {
@@ -17,6 +18,26 @@ function lib() {
 // 시(0~23시)를 iztro가 쓰는 시진 번호(0~12, 0=조자시 00시대, 12=야자시 23시대)로 바꾼다.
 export function timeIndexOf(hour) {
   return Math.floor((hour + 1) / 2);
+}
+
+// 별의 배치는 음력 해의 간지·달·날·시·성별로만 정해진다. 중국 음력에 그 날짜(30일)가 없는 해에는
+// 간지가 같은 60년 간격의 다른 해를 대신 써서 같은 배치를 얻는다.
+// 윤달은 iztro의 규칙 그대로 15일까지는 그달, 16일부터는 다음 달로 본다(밤 11시대 출생은 그달 그대로).
+// 29일 밤 11시대는 다음 날로 넘겨 세므로, 그달이 29일까지인지 30일까지인지도 한국 음력과 맞춘다.
+const isLongMonth = (ko) => !!C.lunarToSolar(ko.y, ko.m, 30, ko.leap);
+function has30(iztro, y, m) {
+  try { iztro.astro.byLunar(`${y}-${m}-30`, 0, "男", false, true, "ko-KR"); return true; } catch { return false; }
+}
+export function placeByKoreanLunar(iztro, ko, ti, genderStr) {
+  const month = ko.leap && ko.d > 15 && ti !== 12 ? ko.m + 1 : ko.m;
+  const long = isLongMonth(ko);
+  for (const shift of [0, -60, 60, -120, 120, -180, 180, -240, 240]) {
+    try {
+      if (ko.d === 29 && ti === 12 && has30(iztro, ko.y + shift, month) !== long) continue;
+      return iztro.astro.byLunar(`${ko.y + shift}-${month}-${ko.d}`, ti, genderStr, false, true, "ko-KR");
+    } catch { /* 그해 그달에 30일이 없으면 다음 후보 해로 */ }
+  }
+  throw new Error("명반을 만들지 못했습니다. 날짜를 확인해 주세요.");
 }
 
 // {name, gender, calendar, leap, y, m, d, hour} 형태(사주 입력과 같은 모양)를 받아
@@ -38,7 +59,23 @@ export function buildChart({ gender, calendar, leap, y, m, d, hour }) {
   const dateStr = `${sol.y}-${sol.m}-${sol.d}`;
   const genderStr = gender === "M" ? "男" : "女";
   const ti = timeIndexOf(hour);
-  return iztro.astro.bySolar(dateStr, ti, genderStr, true, "ko-KR");
+  const astrolabe = iztro.astro.bySolar(dateStr, ti, genderStr, true, "ko-KR");
+
+  // iztro는 중국 음력으로 별을 놓는다. 그날의 한국 음력이 다르면 한국 음력 날짜로 다시 배치한다.
+  const ko = C.solarToLunar(sol.y, sol.m, sol.d);
+  if (!ko) throw new Error("음력 날짜를 확인할 수 없는 날입니다. 날짜를 확인해 주세요.");
+  const cn = astrolabe.rawDates.lunarDate;
+  let result = astrolabe;
+  if (cn.lunarYear !== ko.y || cn.lunarMonth !== ko.m || cn.lunarDay !== ko.d || cn.isLeap !== ko.leap
+    || (ti === 12 && ko.d === 29)) {
+    result = placeByKoreanLunar(iztro, ko, ti, genderStr);
+    // 년·월 간지는 한국 음력에서, 일·시 간지는 실제 태어난 날에서 가져온다.
+    const yg = C.yearGZ(ko.y), mg = monthGZ(ko.y, ko.leap && ko.d > 15 ? ko.m + 1 : ko.m), dh = astrolabe.chineseDate.split(" ");
+    result.chineseDate = [C.ganzhiName(yg.s, yg.b), C.ganzhiName(mg.s, mg.b), dh[2], dh[3]].join(" ");
+    result.solarDate = astrolabe.solarDate;
+  }
+  result.lunarDate = `${ko.y}년 ${ko.leap ? "윤" : ""}${ko.m}월 ${ko.d}일`;
+  return result;
 }
 
 export function soulPalace(astrolabe) {
